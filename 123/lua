@@ -1,0 +1,58 @@
+local mon = peripheral.find("monitor")
+local sideHigh = "back" -- 1-й провод (старший разряд)
+local sideLow = "left"  -- 2-й провод (младший разряд)
+local text = ""
+
+-- Таблица символов (от 1 до 225). Можно заполнить любыми знаками
+local charset = {
+    [1] = "A", [2] = "B", [3] = "C", [4] = "D", [5] = "E",
+    [6] = "F", [7] = "G", [8] = "H", [9] = "I", [10] = "J",
+    [11] = "K", [12] = "L", [13] = "M", [14] = "N", [15] = "O",
+    [16] = "P", [17] = "Q", [18] = "R", [19] = "S", [20] = "T",
+    [21] = "U", [22] = "V", [23] = "W", [24] = "X", [25] = "Y",
+    [26] = "Z", [27] = " ", [28] = "0", [29] = "1", [30] = "2",
+    [31] = "3", [32] = "4", [33] = "5", [34] = "6", [35] = "7",
+    [36] = "8", [37] = "9",
+    [224] = "BACKSPACE",
+    [225] = "CLEAR"
+}
+
+local function updateScreen()
+    if mon then
+        mon.clear()
+        mon.setTextScale(1.5)
+        mon.setCursorPos(1, 1)
+        mon.write(text .. "_")
+    end
+end
+
+updateScreen()
+
+while true do
+    os.pullEvent("redstone")
+    sleep(0.05) -- ждём 1 тик, чтобы оба канала успели дойти одновременно
+    
+    local s1 = redstone.getAnalogInput(sideHigh)
+    local s2 = redstone.getAnalogInput(sideLow)
+    
+    -- Срабатывает только если оба канала активны (от 1 до 15)
+    if s1 > 0 and s2 > 0 then
+        local code = (s1 - 1) * 15 + s2
+        local char = charset[code]
+        
+        if char == "BACKSPACE" then
+            text = string.sub(text, 1, -2)
+        elseif char == "CLEAR" then
+            text = ""
+        elseif char then
+            text = text .. char
+        end
+        
+        updateScreen()
+        
+        -- Ждём, пока игрок отпустит клавишу (сигнал вернётся в 0), чтобы не печатало дубли
+        while redstone.getAnalogInput(sideHigh) > 0 or redstone.getAnalogInput(sideLow) > 0 do
+            os.pullEvent("redstone")
+        end
+    end
+end
