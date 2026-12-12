@@ -1,9 +1,8 @@
 local mon = peripheral.find("monitor")
-local sideHigh = "back" -- 1-й провод (старший разряд)
-local sideLow = "left"  -- 2-й провод (младший разряд)
+local sideHigh = "back"
+local sideLow = "left"
 local text = ""
 
--- Таблица символов (от 1 до 225). Можно заполнить любыми знаками
 local charset = {
     [1] = "A", [2] = "B", [3] = "C", [4] = "D", [5] = "E",
     [6] = "F", [7] = "G", [8] = "H", [9] = "I", [10] = "J",
@@ -30,12 +29,11 @@ updateScreen()
 
 while true do
     os.pullEvent("redstone")
-    sleep(0.05) -- ждём 1 тик, чтобы оба канала успели дойти одновременно
+    sleep(0.05)
     
     local s1 = redstone.getAnalogInput(sideHigh)
     local s2 = redstone.getAnalogInput(sideLow)
     
-    -- Срабатывает только если оба канала активны (от 1 до 15)
     if s1 > 0 and s2 > 0 then
         local code = (s1 - 1) * 15 + s2
         local char = charset[code]
@@ -50,7 +48,6 @@ while true do
         
         updateScreen()
         
-        -- Ждём, пока игрок отпустит клавишу (сигнал вернётся в 0), чтобы не печатало дубли
         while redstone.getAnalogInput(sideHigh) > 0 or redstone.getAnalogInput(sideLow) > 0 do
             os.pullEvent("redstone")
         end
