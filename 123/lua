@@ -21,7 +21,9 @@ local function updateScreen()
         mon.clear()
         mon.setTextScale(1.5)
         mon.setCursorPos(1, 1)
-        mon.write(text .. "_")
+        local oldTerm = term.redirect(mon)
+        write(text .. "_")
+        term.redirect(oldTerm)
     end
 end
 
@@ -29,27 +31,34 @@ updateScreen()
 
 while true do
     os.pullEvent("redstone")
-    sleep(0.05)
-    
     local s1 = redstone.getAnalogInput(sideHigh)
     local s2 = redstone.getAnalogInput(sideLow)
     
     if s1 > 0 and s2 > 0 then
-        local code = (s1 - 1) * 15 + s2
-        local char = charset[code]
+        sleep(0.05)
+        s1 = redstone.getAnalogInput(sideHigh)
+        s2 = redstone.getAnalogInput(sideLow)
         
-        if char == "BACKSPACE" then
-            text = string.sub(text, 1, -2)
-        elseif char == "CLEAR" then
-            text = ""
-        elseif char then
-            text = text .. char
-        end
-        
-        updateScreen()
-        
-        while redstone.getAnalogInput(sideHigh) > 0 or redstone.getAnalogInput(sideLow) > 0 do
-            os.pullEvent("redstone")
+        if s1 > 0 and s2 > 0 then
+            local code = (s1 - 1) * 15 + s2
+            local char = charset[code]
+            
+            if char == "BACKSPACE" then
+                local byteoffset = utf8.offset(text, -1)
+                if byteoffset then
+                    text = string.sub(text, 1, byteoffset - 1)
+                end
+            elseif char == "CLEAR" then
+                text = ""
+            elseif char then
+                text = text .. char
+            end
+            
+            updateScreen()
+            
+            while redstone.getAnalogInput(sideHigh) > 0 or redstone.getAnalogInput(sideLow) > 0 do
+                os.pullEvent("redstone")
+            end
         end
     end
 end
